@@ -8,5 +8,5 @@ target_link_libraries(run_tests
         GTest::gtest_main
 )
 target_compile_features(run_tests PRIVATE cxx_std_23)
-add_test(NAME run_tests COMMAND run_tests)
-
+include(GoogleTest)
+gtest_discover_tests(run_tests)
