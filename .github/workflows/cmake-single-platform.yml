@@ -43,10 +43,10 @@ jobs:
       uses: actions/cache@v4
       with:
         path: build/dkyb-cache
-        key: deps-gtest-1.17.0-${{ hashFiles('cmake/**') }}
+        key: deps-gtest-1.17.0-install-v2-${{ hashFiles('cmake/**') }}
         restore-keys: |
-          deps-gtest-1.17.0-
-          deps-gtest-
+          deps-gtest-1.17.0-install-v2-
+          deps-gtest-install-v2-
 
     - name: Configure CMake
       # Configure CMake in a 'build' subdirectory. `CMAKE_BUILD_TYPE` is only required if you are using a single-configuration generator such as make.
@@ -78,10 +78,10 @@ jobs:
       uses: actions/cache@v4
       with:
         path: build/dkyb-cache
-        key: deps-gtest-1.17.0-${{ hashFiles('cmake/**') }}
+        key: deps-gtest-1.17.0-install-v2-${{ hashFiles('cmake/**') }}
         restore-keys: |
-          deps-gtest-1.17.0-
-          deps-gtest-
+          deps-gtest-1.17.0-install-v2-
+          deps-gtest-install-v2-
 
     - name: Install lcov
       run: |
@@ -174,10 +174,10 @@ jobs:
         uses: actions/cache@v4
         with:
           path: build/dkyb-cache
-          key: deps-gtest-1.17.0-${{ hashFiles('cmake/**') }}
+          key: deps-gtest-1.17.0-install-v2-${{ hashFiles('cmake/**') }}
           restore-keys: |
-            deps-gtest-1.17.0-
-            deps-gtest-
+            deps-gtest-1.17.0-install-v2-
+            deps-gtest-install-v2-
 
       - name: Install build tools
         run: |
