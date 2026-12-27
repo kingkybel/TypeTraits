@@ -35,12 +35,12 @@ jobs:
       - gtest
     
     steps:
-    - uses: actions/checkout@v4
+    - uses: actions/checkout@v7
       with:
         submodules: recursive
 
     - name: Restore gtest cache
-      uses: actions/cache@v4
+      uses: actions/cache@v6
       with:
         path: build/dkyb-cache
         key: deps-gtest-1.17.0-install-v2-${{ hashFiles('cmake/**') }}
@@ -70,12 +70,12 @@ jobs:
       BUILD_TYPE: Coverage
 
     steps:
-    - uses: actions/checkout@v4
+    - uses: actions/checkout@v7
       with:
         submodules: recursive
 
     - name: Restore gtest cache
-      uses: actions/cache@v4
+      uses: actions/cache@v6
       with:
         path: build/dkyb-cache
         key: deps-gtest-1.17.0-install-v2-${{ hashFiles('cmake/**') }}
@@ -141,7 +141,7 @@ jobs:
         echo "Open `coverage-html/index.html` after download." >> "$GITHUB_STEP_SUMMARY"
 
     - name: Upload coverage artifacts
-      uses: actions/upload-artifact@v4
+      uses: actions/upload-artifact@v7
       with:
         name: ${{ github.event.repository.name }}-unit-test-coverage-report
         path: |
@@ -151,7 +151,7 @@ jobs:
         if-no-files-found: error
 
     - name: Upload HTML coverage report
-      uses: actions/upload-artifact@v4
+      uses: actions/upload-artifact@v7
       with:
         name: ${{ github.event.repository.name }}-coverage-html-report
         path: coverage-html/
@@ -165,13 +165,13 @@ jobs:
       BUILD_TYPE: Release
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           fetch-depth: 0
           submodules: 'recursive'
 
       - name: Restore gtest cache
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: build/dkyb-cache
           key: deps-gtest-1.17.0-install-v2-${{ hashFiles('cmake/**') }}
@@ -199,7 +199,7 @@ jobs:
           build-wrapper-linux-x86-64 --out-dir bw-output cmake --build "${{env.BUILD_DIR}}" --parallel
 
       - name: Sonar scan
-        uses: SonarSource/sonarqube-scan-action@v6
+        uses: SonarSource/sonarqube-scan-action@v9
         env:
           SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
         with:
