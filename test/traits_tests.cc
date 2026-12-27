@@ -228,7 +228,7 @@ TEST_F(TraitsTest, is_string_test)
 TEST_F(TraitsTest, is_compatible_string_test)
 {
     // clang-format off
-    // formatter remove double round brackets
+    // formatter removes double round brackets, which are needed for the macro to work correctly
     ASSERT_TRUE((is_compatible_string_v<std::string, char*>));
     ASSERT_TRUE((std::is_same_v<is_compatible_string<std::string, char32_t*>::char_type_1, char>));
     ASSERT_TRUE((std::is_same_v<is_compatible_string<std::string, char32_t*>::char_type_2, char32_t>));
@@ -242,7 +242,7 @@ TEST_F(TraitsTest, is_compatible_string_test)
 TEST_F(TraitsTest, has_std_string_compatible_char_test)
 {
     // clang-format off
-    // formatter remove double round brackets
+    // formatter removes double round brackets, which are needed for the macro to work correctly
     ASSERT_TRUE((has_std_string_compatible_char_v<std::string, char>));
     ASSERT_TRUE((has_std_string_compatible_char_v<std::string, char*>));
     ASSERT_TRUE((has_std_string_compatible_char_v<std::string, const char[]>));
@@ -363,8 +363,8 @@ TEST_F(TraitsTest, string_or_char_size_comprehensive_test)
     char const*    cstr  = "c string";
     wchar_t const* wcstr = L"wide c string";
 
-    char    arr[]  = "array";
-    wchar_t warr[] = L"wide array";
+    char    arr[]  = "array";       // NOSONAR : this is for testing
+    wchar_t warr[] = L"wide array"; // NOSONAR : this is for testing
 
     ASSERT_EQ(string_or_char_size(str), 11UL);
     ASSERT_EQ(string_or_char_size(wstr), 11UL);
@@ -577,7 +577,7 @@ TEST_F(TraitsTest, is_equality_comparable_comprehensive_test)
     // Test with custom types
     struct Comparable
     {
-        bool operator==(Comparable const&) const
+        bool operator==(Comparable const&) const // NOSONAR
         {
             return true;
         }
@@ -608,7 +608,7 @@ TEST_F(TraitsTest, is_less_comparable_comprehensive_test)
     // Test with custom types
     struct LessComparable
     {
-        bool operator<(LessComparable const&) const
+        bool operator<(LessComparable const&) const // NOSONAR
         {
             return true;
         }
@@ -655,7 +655,7 @@ struct MemberMatch
 
 struct MemberMismatch
 {
-    double fill() const
+    double fill() const // NOSONAR
     {
         return 1.0;
     }
