@@ -19,7 +19,7 @@ jobs:
     uses: kingkybel/CMakeCommon/.github/workflows/dependency-cache.yml@main
     with:
       dependency-name: gtest
-      dependency-version: 1.17.0
+      dependency-version: 1.18.0
 
   # boost:
   #   uses: kingkybel/CMakeCommon/.github/workflows/dependency-cache.yml@main
@@ -40,10 +40,12 @@ jobs:
       with:
         submodules: recursive
 
-    - name: Install shared GCC 14
+    - name: Install shared GCC 15
       run: |
         sudo apt-get update
-        sudo apt-get install -y gcc-14 g++-14 cmake git
+        sudo apt-get install -y gcc-15 g++-15 git
+    - name: Setup CMake
+      uses: jwlawson/actions-setup-cmake@0d6a7d60b009d01c9e7523be22153ff8f19460d3 # v2.2.0
     - name: Resolve declared dependency cache key
       id: dkyb-dependencies
       env:
@@ -70,10 +72,10 @@ jobs:
       with:
         path: build/dkyb-cache
         key: dkyb-dependencies-${{ steps.dkyb-dependencies.outputs.key }}
-    - name: Install shared GCC 14
+    - name: Install shared GCC 15
       run: |
         sudo apt-get update
-        sudo apt-get install -y gcc-14 g++-14 cmake git
+        sudo apt-get install -y gcc-15 g++-15 git
     - name: Resolve declared dependency cache key
       id: dkyb-dependencies-2
       env:
@@ -104,9 +106,9 @@ jobs:
       uses: actions/cache@v6
       with:
         path: build/dkyb-cache
-        key: deps-gtest-1.17.0-install-v2-${{ hashFiles('cmake/**') }}
+        key: deps-gtest-1.18.0-install-v2-${{ hashFiles('cmake/**') }}
         restore-keys: |
-          deps-gtest-1.17.0-install-v2-
+          deps-gtest-1.18.0-install-v2-
           deps-gtest-install-v2-
 
     - name: Configure CMake
@@ -135,10 +137,12 @@ jobs:
       with:
         submodules: recursive
 
-    - name: Install shared GCC 14
+    - name: Install shared GCC 15
       run: |
         sudo apt-get update
-        sudo apt-get install -y gcc-14 g++-14 cmake git
+        sudo apt-get install -y gcc-15 g++-15 git
+    - name: Setup CMake
+      uses: jwlawson/actions-setup-cmake@0d6a7d60b009d01c9e7523be22153ff8f19460d3 # v2.2.0
     - name: Resolve declared dependency cache key
       id: dkyb-dependencies
       env:
@@ -165,10 +169,10 @@ jobs:
       with:
         path: build/dkyb-cache
         key: dkyb-dependencies-${{ steps.dkyb-dependencies.outputs.key }}
-    - name: Install shared GCC 14
+    - name: Install shared GCC 15
       run: |
         sudo apt-get update
-        sudo apt-get install -y gcc-14 g++-14 cmake git
+        sudo apt-get install -y gcc-15 g++-15 git
     - name: Resolve declared dependency cache key
       id: dkyb-dependencies-2
       env:
@@ -199,9 +203,9 @@ jobs:
       uses: actions/cache@v6
       with:
         path: build/dkyb-cache
-        key: deps-gtest-1.17.0-install-v2-${{ hashFiles('cmake/**') }}
+        key: deps-gtest-1.18.0-install-v2-${{ hashFiles('cmake/**') }}
         restore-keys: |
-          deps-gtest-1.17.0-install-v2-
+          deps-gtest-1.18.0-install-v2-
           deps-gtest-install-v2-
 
     - name: Install lcov
@@ -295,15 +299,17 @@ jobs:
         uses: actions/cache@v6
         with:
           path: build/dkyb-cache
-          key: deps-gtest-1.17.0-install-v2-${{ hashFiles('cmake/**') }}
+          key: deps-gtest-1.18.0-install-v2-${{ hashFiles('cmake/**') }}
           restore-keys: |
-            deps-gtest-1.17.0-install-v2-
+            deps-gtest-1.18.0-install-v2-
             deps-gtest-install-v2-
 
       - name: Install build tools
         run: |
           sudo apt-get update
-          sudo apt-get install -y build-essential cmake ninja-build curl unzip
+          sudo apt-get install -y build-essential ninja-build curl unzip
+      - name: Setup CMake
+        uses: jwlawson/actions-setup-cmake@0d6a7d60b009d01c9e7523be22153ff8f19460d3 # v2.2.0
 
       - name: Install Sonar build-wrapper
         run: |
