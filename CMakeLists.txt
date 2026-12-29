@@ -10,18 +10,9 @@ include(GNUInstallDirs)
 include(CTest)
 
 dkyb_apply_common_settings(CXX_STANDARD 23)
-dkyb_update_submodules()
 
-include(${CMAKE_SOURCE_DIR}/cmake-common/cmake/DkybDependency.cmake)
-include(${CMAKE_SOURCE_DIR}/cmake-common/cmake/DkybDependencyRegistry.cmake)
-
-# When using cached dependencies from the workflow, manually set the cache paths
-# The cache root can be set via DKYB_DEPENDENCY_CACHE_ROOT environment variable or CMake parameter
-dkyb_dependency_cache_root(_cache_root)
-message(STATUS "Using dependency cache root: ${_cache_root}")
-list(APPEND CMAKE_PREFIX_PATH "${_cache_root}/gtest/1_17_0/install")
-find_package(GTest REQUIRED)
-
+include(cmake-common/cmake/DkybDependency.cmake)
+dkyb_initialize_dependencies()
 execute_process(
         COMMAND bash -c "printf \"%s\" $(cat /etc/os-release | grep -E \"^ID=[^\\n]*|^VERSION_ID=[^\\n]*\" | cut -f2 -d= | tr -d '\"')"
         OUTPUT_VARIABLE LINUX_VERSION
