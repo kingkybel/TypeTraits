@@ -15,11 +15,26 @@ env:
   BUILD_TYPE: RelWithDebInfo
 
 jobs:
+  versions:
+    runs-on: ubuntu-latest
+    outputs:
+      GCC_VERSION: ${{ steps.read.outputs.GCC_VERSION }}
+      GTEST_VERSION: ${{ steps.read.outputs.GTEST_VERSION }}
+      CMAKE_VERSION: ${{ steps.read.outputs.CMAKE_VERSION }}
+    steps:
+    - uses: actions/checkout@v7
+      with:
+        submodules: recursive
+    - name: Read version variables
+      id: read
+      run: bash cmake-common/scripts/read-versions.sh .github/versions.env "$GITHUB_OUTPUT"
+
   gtest:
     uses: kingkybel/CMakeCommon/.github/workflows/dependency-cache.yml@main
+    needs: versions
     with:
       dependency-name: gtest
-      dependency-version: 1.18.0
+      dependency-version: ${{ needs.versions.outputs.GTEST_VERSION }}
 
   # boost:
   #   uses: kingkybel/CMakeCommon/.github/workflows/dependency-cache.yml@main
@@ -34,31 +49,38 @@ jobs:
     runs-on: ubuntu-latest
     needs: 
       - gtest
+      - versions
+    env:
+      GCC_VERSION: ${{ needs.versions.outputs.GCC_VERSION }}
+      CC: /usr/bin/gcc-${{ needs.versions.outputs.GCC_VERSION }}
+      CXX: /usr/bin/g++-${{ needs.versions.outputs.GCC_VERSION }}
     
     steps:
     - uses: actions/checkout@v7
       with:
         submodules: recursive
 
-    - name: Install shared GCC 15
+    - name: Install configured GCC
       run: |
         sudo apt-get update
-        sudo apt-get install -y gcc-15 g++-15 git
+        sudo apt-get install -y "gcc-${GCC_VERSION}" "g++-${GCC_VERSION}" git
     - name: Setup CMake
       uses: jwlawson/actions-setup-cmake@0d6a7d60b009d01c9e7523be22153ff8f19460d3 # v2.2.0
+      with:
+        cmake-version: ${{ needs.versions.outputs.CMAKE_VERSION }}
     - name: Resolve declared dependency cache key
       id: dkyb-dependencies
       env:
         DKYB_DEPENDENCY_CACHE_ROOT: ${{ github.workspace }}/build/dkyb-cache
       run: |
-        compiler_version=$(/usr/bin/g++-14 -dumpfullversion -dumpversion)
+        compiler_version=$("$CXX" -dumpfullversion -dumpversion)
         cmake \
           -DDKYB_DEPENDENCY_MANIFEST=cmake/DkybDependencies.cmake \
           -DDKYB_DEPENDENCY_CACHE_ROOT="$DKYB_DEPENDENCY_CACHE_ROOT" \
           -DDKYB_DEPENDENCY_RESOLVE_ONLY=ON \
           -DDKYB_DEPENDENCY_FINGERPRINT_FILE="$RUNNER_TEMP/dkyb-dependencies.txt" \
-          -DDKYB_C_COMPILER=/usr/bin/gcc-14 \
-          -DDKYB_CXX_COMPILER=/usr/bin/g++-14 \
+          -DDKYB_C_COMPILER="$CC" \
+          -DDKYB_CXX_COMPILER="$CXX" \
           -DDKYB_CXX_COMPILER_ID=GNU \
           -DDKYB_CXX_COMPILER_VERSION="$compiler_version" \
           -P cmake-common/cmake/DkybDependencyBootstrap.cmake
@@ -72,23 +94,23 @@ jobs:
       with:
         path: build/dkyb-cache
         key: dkyb-dependencies-${{ steps.dkyb-dependencies.outputs.key }}
-    - name: Install shared GCC 15
+    - name: Install configured GCC
       run: |
         sudo apt-get update
-        sudo apt-get install -y gcc-15 g++-15 git
+        sudo apt-get install -y "gcc-${GCC_VERSION}" "g++-${GCC_VERSION}" git
     - name: Resolve declared dependency cache key
       id: dkyb-dependencies-2
       env:
         DKYB_DEPENDENCY_CACHE_ROOT: ${{ github.workspace }}/build/dkyb-cache
       run: |
-        compiler_version=$(/usr/bin/g++-14 -dumpfullversion -dumpversion)
+        compiler_version=$("$CXX" -dumpfullversion -dumpversion)
         cmake \
           -DDKYB_DEPENDENCY_MANIFEST=cmake/DkybDependencies.cmake \
           -DDKYB_DEPENDENCY_CACHE_ROOT="$DKYB_DEPENDENCY_CACHE_ROOT" \
           -DDKYB_DEPENDENCY_RESOLVE_ONLY=ON \
           -DDKYB_DEPENDENCY_FINGERPRINT_FILE="$RUNNER_TEMP/dkyb-dependencies.txt" \
-          -DDKYB_C_COMPILER=/usr/bin/gcc-14 \
-          -DDKYB_CXX_COMPILER=/usr/bin/g++-14 \
+          -DDKYB_C_COMPILER="$CC" \
+          -DDKYB_CXX_COMPILER="$CXX" \
           -DDKYB_CXX_COMPILER_ID=GNU \
           -DDKYB_CXX_COMPILER_VERSION="$compiler_version" \
           -P cmake-common/cmake/DkybDependencyBootstrap.cmake
@@ -114,7 +136,7 @@ jobs:
     - name: Configure CMake
       # Configure CMake in a 'build' subdirectory. `CMAKE_BUILD_TYPE` is only required if you are using a single-configuration generator such as make.
       # See https://cmake.org/cmake/help/latest/variable/CMAKE_BUILD_TYPE.html?highlight=cmake_build_type
-      run: cmake -DCMAKE_TOOLCHAIN_FILE="${{ github.workspace }}/cmake-common/cmake/DkybToolchain.cmake" -DDKYB_DEPENDENCY_CACHE_ROOT="${{ github.workspace }}/build/dkyb-cache" -B ${{github.workspace}}/build -DCMAKE_BUILD_TYPE=${{env.BUILD_TYPE}} -DDKYB_DEPENDENCY_CACHE_ROOT=${{github.workspace}}/build/dkyb-cache
+      run: cmake -DCMAKE_TOOLCHAIN_FILE="${{ github.workspace }}/cmake-common/cmake/DkybToolchain.cmake" -DDKYB_GCC_VERSION="${GCC_VERSION}" -DDKYB_DEPENDENCY_CACHE_ROOT="${{ github.workspace }}/build/dkyb-cache" -B ${{github.workspace}}/build -DCMAKE_BUILD_TYPE=${{env.BUILD_TYPE}} -DDKYB_DEPENDENCY_CACHE_ROOT=${{github.workspace}}/build/dkyb-cache
 
     - name: Build
       # Build your program with the given configuration
@@ -126,36 +148,43 @@ jobs:
       run: ctest --test-dir ${{github.workspace}}/build -C ${{env.BUILD_TYPE}} --output-on-failure
 
   coverage:
-    needs: build
+    needs:
+      - build
+      - versions
     runs-on: ubuntu-latest
     env:
       BUILD_DIR: build-coverage
       BUILD_TYPE: Coverage
+      GCC_VERSION: ${{ needs.versions.outputs.GCC_VERSION }}
+      CC: /usr/bin/gcc-${{ needs.versions.outputs.GCC_VERSION }}
+      CXX: /usr/bin/g++-${{ needs.versions.outputs.GCC_VERSION }}
 
     steps:
     - uses: actions/checkout@v7
       with:
         submodules: recursive
 
-    - name: Install shared GCC 15
+    - name: Install configured GCC
       run: |
         sudo apt-get update
-        sudo apt-get install -y gcc-15 g++-15 git
+        sudo apt-get install -y "gcc-${GCC_VERSION}" "g++-${GCC_VERSION}" git
     - name: Setup CMake
       uses: jwlawson/actions-setup-cmake@0d6a7d60b009d01c9e7523be22153ff8f19460d3 # v2.2.0
+      with:
+        cmake-version: ${{ needs.versions.outputs.CMAKE_VERSION }}
     - name: Resolve declared dependency cache key
       id: dkyb-dependencies
       env:
         DKYB_DEPENDENCY_CACHE_ROOT: ${{ github.workspace }}/build/dkyb-cache
       run: |
-        compiler_version=$(/usr/bin/g++-14 -dumpfullversion -dumpversion)
+        compiler_version=$("$CXX" -dumpfullversion -dumpversion)
         cmake \
           -DDKYB_DEPENDENCY_MANIFEST=cmake/DkybDependencies.cmake \
           -DDKYB_DEPENDENCY_CACHE_ROOT="$DKYB_DEPENDENCY_CACHE_ROOT" \
           -DDKYB_DEPENDENCY_RESOLVE_ONLY=ON \
           -DDKYB_DEPENDENCY_FINGERPRINT_FILE="$RUNNER_TEMP/dkyb-dependencies.txt" \
-          -DDKYB_C_COMPILER=/usr/bin/gcc-14 \
-          -DDKYB_CXX_COMPILER=/usr/bin/g++-14 \
+          -DDKYB_C_COMPILER="$CC" \
+          -DDKYB_CXX_COMPILER="$CXX" \
           -DDKYB_CXX_COMPILER_ID=GNU \
           -DDKYB_CXX_COMPILER_VERSION="$compiler_version" \
           -P cmake-common/cmake/DkybDependencyBootstrap.cmake
@@ -169,23 +198,23 @@ jobs:
       with:
         path: build/dkyb-cache
         key: dkyb-dependencies-${{ steps.dkyb-dependencies.outputs.key }}
-    - name: Install shared GCC 15
+    - name: Install configured GCC
       run: |
         sudo apt-get update
-        sudo apt-get install -y gcc-15 g++-15 git
+        sudo apt-get install -y "gcc-${GCC_VERSION}" "g++-${GCC_VERSION}" git
     - name: Resolve declared dependency cache key
       id: dkyb-dependencies-2
       env:
         DKYB_DEPENDENCY_CACHE_ROOT: ${{ github.workspace }}/build/dkyb-cache
       run: |
-        compiler_version=$(/usr/bin/g++-14 -dumpfullversion -dumpversion)
+        compiler_version=$("$CXX" -dumpfullversion -dumpversion)
         cmake \
           -DDKYB_DEPENDENCY_MANIFEST=cmake/DkybDependencies.cmake \
           -DDKYB_DEPENDENCY_CACHE_ROOT="$DKYB_DEPENDENCY_CACHE_ROOT" \
           -DDKYB_DEPENDENCY_RESOLVE_ONLY=ON \
           -DDKYB_DEPENDENCY_FINGERPRINT_FILE="$RUNNER_TEMP/dkyb-dependencies.txt" \
-          -DDKYB_C_COMPILER=/usr/bin/gcc-14 \
-          -DDKYB_CXX_COMPILER=/usr/bin/g++-14 \
+          -DDKYB_C_COMPILER="$CC" \
+          -DDKYB_CXX_COMPILER="$CXX" \
           -DDKYB_CXX_COMPILER_ID=GNU \
           -DDKYB_CXX_COMPILER_VERSION="$compiler_version" \
           -P cmake-common/cmake/DkybDependencyBootstrap.cmake
@@ -215,7 +244,7 @@ jobs:
 
     - name: Configure CMake (coverage)
       run: |
-        cmake -DCMAKE_TOOLCHAIN_FILE="${{ github.workspace }}/cmake-common/cmake/DkybToolchain.cmake" -DDKYB_DEPENDENCY_CACHE_ROOT="${{ github.workspace }}/build/dkyb-cache" -B ${{github.workspace}}/${{env.BUILD_DIR}} -DCMAKE_BUILD_TYPE=${{env.BUILD_TYPE}} -DDKYB_DEPENDENCY_CACHE_ROOT=${{github.workspace}}/build/dkyb-cache
+        cmake -DCMAKE_TOOLCHAIN_FILE="${{ github.workspace }}/cmake-common/cmake/DkybToolchain.cmake" -DDKYB_GCC_VERSION="${GCC_VERSION}" -DDKYB_DEPENDENCY_CACHE_ROOT="${{ github.workspace }}/build/dkyb-cache" -B ${{github.workspace}}/${{env.BUILD_DIR}} -DCMAKE_BUILD_TYPE=${{env.BUILD_TYPE}} -DDKYB_DEPENDENCY_CACHE_ROOT=${{github.workspace}}/build/dkyb-cache
 
     - name: Build (coverage)
       run: cmake --build ${{github.workspace}}/${{env.BUILD_DIR}} --config ${{env.BUILD_TYPE}}
@@ -249,7 +278,7 @@ jobs:
 
     - name: Create coverage report
       run: |
-        lcov --capture --gcov-tool /usr/bin/gcov-14           --ignore-errors inconsistent,mismatch,unused,empty           --directory "${{github.workspace}}/${{env.BUILD_DIR}}"           --output-file coverage.info           --rc branch_coverage=1           --rc geninfo_unexecuted_blocks=1
+        lcov --capture --gcov-tool "/usr/bin/gcov-${GCC_VERSION}"           --ignore-errors inconsistent,mismatch,unused,empty           --directory "${{github.workspace}}/${{env.BUILD_DIR}}"           --output-file coverage.info           --rc branch_coverage=1           --rc geninfo_unexecuted_blocks=1
         lcov --remove coverage.info           --ignore-errors mismatch,unused,empty           "/usr/*"           "${{github.workspace}}/test/*"           "${{github.workspace}}/cmake-common/*"           "${{github.workspace}}/build*/*"           "*/_deps/*"           "*/gtest/*"           "*/googletest/*"           --output-file coverage.filtered.info           --rc branch_coverage=1           --rc geninfo_unexecuted_blocks=1
         genhtml coverage.filtered.info --branch-coverage --ignore-errors source --output-directory coverage-html
         lcov --summary coverage.filtered.info --ignore-errors mismatch,unused,empty --rc branch_coverage=1 --rc geninfo_unexecuted_blocks=1 | tee coverage-summary.txt
