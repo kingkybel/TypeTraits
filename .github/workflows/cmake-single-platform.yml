@@ -27,7 +27,16 @@ jobs:
         submodules: recursive
     - name: Read version variables
       id: read
-      run: bash cmake-common/scripts/read-versions.sh .github/versions.env "$GITHUB_OUTPUT"
+      run: |
+        version_file=.github/versions.env
+        if [[ ! -f "$version_file" ]]; then
+          version_file=cmake-common/.github/versions.env
+        fi
+        if [[ ! -f "$version_file" ]]; then
+          echo "No version file found: expected .github/versions.env or cmake-common/.github/versions.env" >&2
+          exit 1
+        fi
+        bash cmake-common/scripts/read-versions.sh "$version_file" "$GITHUB_OUTPUT"
 
   gtest:
     uses: kingkybel/CMakeCommon/.github/workflows/dependency-cache.yml@main
@@ -35,6 +44,7 @@ jobs:
     with:
       dependency-name: gtest
       dependency-version: ${{ needs.versions.outputs.GTEST_VERSION }}
+      cmake-version: ${{ needs.versions.outputs.CMAKE_VERSION }}
 
   # boost:
   #   uses: kingkybel/CMakeCommon/.github/workflows/dependency-cache.yml@main
@@ -128,9 +138,9 @@ jobs:
       uses: actions/cache@v6
       with:
         path: build/dkyb-cache
-        key: deps-gtest-1.18.0-install-v2-${{ hashFiles('cmake/**') }}
+        key: deps-gtest-${{ needs.versions.outputs.GTEST_VERSION }}-install-v2-${{ hashFiles('cmake/**') }}
         restore-keys: |
-          deps-gtest-1.18.0-install-v2-
+          deps-gtest-${{ needs.versions.outputs.GTEST_VERSION }}-install-v2-
           deps-gtest-install-v2-
 
     - name: Configure CMake
@@ -232,9 +242,9 @@ jobs:
       uses: actions/cache@v6
       with:
         path: build/dkyb-cache
-        key: deps-gtest-1.18.0-install-v2-${{ hashFiles('cmake/**') }}
+        key: deps-gtest-${{ needs.versions.outputs.GTEST_VERSION }}-install-v2-${{ hashFiles('cmake/**') }}
         restore-keys: |
-          deps-gtest-1.18.0-install-v2-
+          deps-gtest-${{ needs.versions.outputs.GTEST_VERSION }}-install-v2-
           deps-gtest-install-v2-
 
     - name: Install lcov
@@ -328,9 +338,9 @@ jobs:
         uses: actions/cache@v6
         with:
           path: build/dkyb-cache
-          key: deps-gtest-1.18.0-install-v2-${{ hashFiles('cmake/**') }}
+          key: deps-gtest-${{ needs.versions.outputs.GTEST_VERSION }}-install-v2-${{ hashFiles('cmake/**') }}
           restore-keys: |
-            deps-gtest-1.18.0-install-v2-
+            deps-gtest-${{ needs.versions.outputs.GTEST_VERSION }}-install-v2-
             deps-gtest-install-v2-
 
       - name: Install build tools
